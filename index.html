@@ -1,391 +1,89 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="Scorecard" />
-<meta name="mobile-web-app-capable" content="yes" />
-<meta name="description" content="Digital baseball scorecard for tracking plays, lineups, and stats in real time." />
-<meta name="theme-color" content="#173e33" />
-<link rel="manifest" href="manifest.json" />
-<link rel="apple-touch-icon" href="apple-touch-icon.png" />
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
-<title>Scorebook · Baseball Scorecard</title>
-<link rel="stylesheet" href="css/app.css" />
-<link rel="stylesheet" href="css/scorebook.css" />
-<script>try{var t=localStorage.getItem('sb-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Baseball Scorecard has moved</title>
+<link rel="canonical" href="https://kburchtree.cloud/baseballscorecard/">
+<style>
+  :root { --bg: #f6f5f1; --fg: #1f1f1d; --muted: #6a6861; --accent: #2f6fde; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161615; --fg: #ecebe6; --muted: #9c9a93; --accent: #7aa7ff; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 30rem; padding: 24px 16px; }
+  h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+  p { margin: .5rem 0; color: var(--muted); }
+  a { color: var(--accent); }
+  button { font: inherit; padding: .4rem .8rem; margin-top: .5rem; }
+</style>
 </head>
 <body>
-<a class="skip-link" href="#workspace">Skip to scorecard</a>
-<header class="site-header">
-  <div class="site-header-inner">
-    <a class="brand" href="./" aria-label="Scorebook home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 3 29 16 16 29 3 16Z" stroke="currentColor" stroke-width="1.5"/><path d="M16 10 22 16 16 22 10 16Z" fill="currentColor"/><path d="M16 22v5" stroke="currentColor" stroke-width="1.5"/></svg></span><span>scorebook<span class="brand-period">.</span></span></a>
-    <span class="brand-tagline">FOR THE LOVE OF THE GAME</span>
-    <div class="hdr-btns">
-      <button class="today-btn" id="todayBtn" onclick="showTodaysGames()">Today’s games</button>
-      <button class="library-btn" onclick="showGameManager()">My games</button><span class="hdr-spacer"></span><button class="export-btn" onclick="exportPDF()">Export PDF <span aria-hidden="true">↗</span></button>
-      <button class="sync-pill" id="followPill" onclick="followPillTap()" hidden></button>
-      <button class="sync-pill" id="syncPill" onclick="openSyncPanel()" hidden></button>
-      <div class="theme-toggle" role="group" aria-label="Color theme"><button type="button" data-theme-set="auto" aria-pressed="true" title="Match your device">Auto</button><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button></div>
-      <button class="reset-btn" id="undoBtn" onclick="undoAction()" disabled>↶ Undo</button>
-      <div class="save-menu-wrap">
-        <button class="pdf-btn" onclick="toggleSaveMenu()" id="saveMenuBtn" aria-haspopup="true">More <span aria-hidden="true">⌄</span></button>
-        <div class="save-menu" id="saveMenu">
-          <button class="save-menu-item" onclick="closeSaveMenu(); openMlbCheck()">⚾ Check vs MLB</button>
-          <button class="save-menu-item" onclick="closeSaveMenu(); toggleFollow()">📡 Follow MLB live<span class="save-menu-hint">Keeps the game caught up while you watch</span></button>
-          <button class="save-menu-item" onclick="closeSaveMenu(); openShareFinal()">🖼 Share final</button>
-          <button class="save-menu-item" onclick="closeSaveMenu(); openSeasonStats()">📊 Season stats</button>
-          <button class="save-menu-item" onclick="showGameManager(); closeSaveMenu()">📋 My Games</button>
-          <button class="save-menu-item" onclick="closeSaveMenu(); openSyncPanel()">☁ Sync</button>
-          <button class="save-menu-item" onclick="exportPDF(); closeSaveMenu()">🖨 Export PDF</button>
-          <button class="save-menu-item" onclick="exportJSON(); closeSaveMenu()">📁 Save game file</button>
-          <button class="save-menu-item" onclick="triggerImport(); closeSaveMenu()">📂 Load game file</button>
-          <button class="save-menu-item" onclick="closeSaveMenu(); backupAllGames()">🗄 Back up all games<span class="save-menu-hint" id="backupHint"></span></button>
-          <button class="save-menu-item" onclick="triggerImport(); closeSaveMenu()">♻️ Restore from backup</button>
-          <div class="save-menu-sep" role="separator"></div>
-          <button class="save-menu-item" id="refreshLineupsBtn" onclick="closeSaveMenu(); refreshLineups()" title="Re-fetch today's lineups (updates empty slots only)">🔄 Refresh lineups</button>
-          <button class="save-menu-item" id="kbHelpBtn" onclick="closeSaveMenu(); toggleKBHelp()">⌨ Keyboard shortcuts <span class="save-menu-key">?</span></button>
-          <div class="save-menu-sep" role="separator"></div>
-          <button class="save-menu-item save-menu-danger" onclick="closeSaveMenu(); resetGame()">Reset game…</button>
-        </div>
-      </div>
-      <input type="file" id="jsonFileInput" accept=".json,.scorecard" style="display:none" onchange="importJSON(event)" />
-    </div>
+<main>
+  <h1>Baseball Scorecard has moved</h1>
+  <p>New address: <a id="go" href="https://kburchtree.cloud/baseballscorecard/">kburchtree.cloud/baseballscorecard</a></p>
+  <p id="note">Taking you there…</p>
+  <p>Added the old one to your Home Screen? Open the new address, add it to your Home Screen, then delete the old icon.</p>
+  <div id="big" hidden>
+    <p>You have a lot saved here, so it comes over as a file: save it, then pick it on the next page.</p>
+    <button id="save">Save my data</button>
+    <a id="next" href="#">Continue to the new address</a>
   </div>
-</header>
-<div class="app" data-view="live">
-  <div class="kb-flash" id="kbFlash" role="status" aria-live="polite"></div>
-  <div class="print-header" id="printHeader">Official Game Scorecard</div><div class="print-sub" id="printSub"></div>
-  <div id="teamSelHolder" hidden>
-      <select class="team-sel" id="teamAway" aria-label="Away team" onchange="onTeamChange()"></select>
-      <select class="team-sel" id="teamHome" aria-label="Home team" onchange="onTeamChange()"></select>
-    </div>
-  <section class="page-heading"><div><div class="eyebrow" id="gameDate">BASEBALL, ONE PLAY AT A TIME</div><h1>A good day for baseball.</h1></div><div class="save-status"><span></span> Auto-saves on this device <button onclick="toggleKBHelp()" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">?</button></div></section>
-  <section class="scoreboard" aria-label="Game scoreboard">
-    <div class="board-content">
-      <div class="matchup" id="matchup"></div>
-      <div class="linescore"><div class="linescore-title">LINE SCORE <span>Select a team below to get started</span></div><div class="score-strip"><table class="score-table" id="scoreTable" aria-label="Inning by inning score"></table></div></div>
-    </div>
-    <div class="board-bottom"><span class="bb-left"><span class="board-dot"></span><span id="boardStatus">READY FOR FIRST PITCH</span><span class="bb-sep" aria-hidden="true">·</span><span id="boardSituation">Top of the 1st · 0 outs · Bases empty</span></span><button class="mobile-linescore" onclick="toggleLineScore()" aria-expanded="false">Line score ⌄</button><span class="bb-right"><span id="boardVenue">YOUR GAME. YOUR SCORECARD.</span><button onclick="toggleFollow()" id="liveFollowBtn">Follow MLB live <span aria-hidden="true">↗</span></button><button class="board-collapse" onclick="toggleScoreboard()" aria-expanded="true" aria-label="Collapse scoreboard" title="Collapse scoreboard">Collapse <span aria-hidden="true">⌃</span></button></span></div>
-    <div class="board-collapsed" id="boardCollapsed" role="button" tabindex="0" onclick="toggleScoreboard()" aria-label="Expand scoreboard"><span class="bc-score" id="boardMini">Your game</span><span class="bc-inn" id="boardMiniInn"></span><span class="bc-expand">Show board <span aria-hidden="true">⌄</span></span></div>
-  </section>
-  <nav class="workspace-nav" aria-label="Scorebook views"><div class="view-tabs" role="tablist" aria-label="Game workspace">
-    <button role="tab" id="tab-live" aria-selected="true" aria-controls="workspace" tabindex="0" data-view="live" onclick="setWorkspaceView('live')"><span aria-hidden="true">◉</span> Live scoring</button>
-    <button role="tab" id="tab-scorecard" aria-selected="false" aria-controls="workspace" tabindex="-1" data-view="scorecard" onclick="setWorkspaceView('scorecard')">Scorecard</button>
-    <button role="tab" id="tab-lineups" aria-selected="false" aria-controls="workspace" tabindex="-1" data-view="lineups" onclick="setWorkspaceView('lineups')">Lineups</button>
-    <button role="tab" id="tab-notes" aria-selected="false" aria-controls="workspace" tabindex="-1" data-view="notes" onclick="setWorkspaceView('notes')">Game notes</button>
-    </div><div class="nav-right"><button class="focus-toggle" id="focusToggle" onclick="toggleFocus()" aria-pressed="false" title="Hide the header and heading for scoring"><span class="ft-label">Hide top</span> <span aria-hidden="true">⤢</span></button><button class="shortcuts-btn" onclick="toggleKBHelp()"><span aria-hidden="true">⌨</span> Shortcuts <kbd>?</kbd></button></div>
-  </nav>
-  <div class="workspace" id="workspace" role="tabpanel" aria-labelledby="tab-live" tabindex="-1">
-    <main class="col-main" id="scoringPanel">
-      <div class="setup-tip" id="setupTip"><span class="tip-icon" aria-hidden="true">↗</span><div><strong>Start with a matchup.</strong><p>Choose teams in the line score, or load a game with today’s lineups.</p></div><button onclick="showTodaysGames()">Find a game →</button></div>
+</main>
+<script>
+// Hands this app's saved data (not sign-in tokens) to the new address, then sends you there.
+const APP = "baseballscorecard";
+const RULE = {"prefixes": ["baseball_scorecard_"], "keys": ["sb-theme"]};
+const NEW = "https://kburchtree.cloud";
 
-  <div class="backup-nudge" id="backupNudge" role="status" hidden></div>
-  <div class="atbat-bar" id="atbatBar"></div>
+const mine = (k) => RULE && !(RULE.exclude || []).includes(k) &&
+  ((RULE.keys || []).includes(k) || (RULE.prefixes || []).some((p) => k.startsWith(p)));
 
-  <!-- Game state -->
-  <div class="game-state">
-    <div class="card inning-card">
-      <div class="label">Inning</div>
-      <div class="inn-ctrl">
-        <button class="arr" onclick="changeInning(-1)" aria-label="Previous inning">&#8249;</button>
-        <span class="inn-num" id="innNum" onclick="scrollToCurrentInning()" title="Tap to jump to current inning in the score strip">1</span>
-        <button class="arr" onclick="changeInning(1)" aria-label="Next inning">&#8250;</button>
-        <span class="half-pill" id="halfPill">Top</span>
-      </div>
-      <button class="half-tog" onclick="toggleHalf()">Switch half</button>
-      <div style="margin-top:8px">
-        <div class="label" style="margin-bottom:4px">Outs</div>
-        <div class="dot-row">
-          <div class="dot out" id="o0" onclick="toggleOut(0)"></div>
-          <div class="dot out" id="o1" onclick="toggleOut(1)"></div>
-          <div class="dot out" id="o2" onclick="toggleOut(2)"></div>
-        </div>
-        <div class="btns">
-          <button class="btn" onclick="manualOut()">+ Out</button>
-          <button class="btn" onclick="clearOuts()">Clear</button>
-        </div>
-      </div>
-      <div id="stadiumWrap" class="stadium-slot"></div>
-    </div>
+async function encode(text) {
+  let bytes = new TextEncoder().encode(text), kind = "p";
+  if (typeof CompressionStream === "function") {
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    bytes = new Uint8Array(await new Response(stream).arrayBuffer()); kind = "z";
+  }
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return kind + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 
-    <div class="card count-card">
-      <div class="label">Count</div>
-      <div style="margin-bottom:5px">
-        <span class="dlabel">B</span>
-        <div class="dot-row">
-          <div class="dot ball" id="b0"></div>
-          <div class="dot ball" id="b1"></div>
-          <div class="dot ball" id="b2"></div>
-          <div class="dot ball" id="b3"></div>
-        </div>
-      </div>
-      <div style="margin-bottom:5px">
-        <span class="dlabel">K</span>
-        <div class="dot-row">
-          <div class="dot strike" id="s0"></div>
-          <div class="dot strike" id="s1"></div>
-          <div class="dot foul" id="f0"></div>
-        </div>
-        <div class="foul-note" id="foulNote"></div>
-      </div>
-      <div class="btns">
-        <button class="btn big ball" onclick="addBall()">Ball <kbd>B</kbd></button>
-        <button class="btn big strike" onclick="addStrike()">Strike <kbd>S</kbd></button>
-        <button class="btn big foul" onclick="addFoul()">Foul <kbd>F</kbd></button>
-        <button class="btn" onclick="clearCount()">Clear</button>
-        <button class="btn abs-btn" onclick="toggleABSPicker()">ABS</button>
-      </div>
-      <div id="absPicker" style="display:none"></div>
-      <div class="abs-tally" id="absTally"></div>
-      <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px">
-        <div class="label" style="margin-bottom:5px">Baserunning</div>
-        <div class="btns" id="brBtns">
-          <button class="btn" style="border-color:#185FA5;color:#185FA5" onclick="startBRAction('sb')">SB</button>
-          <button class="btn" style="border-color:#BA7517;color:#BA7517" onclick="startBRAction('cs')">CS</button>
-          <button class="btn" style="border-color:#5F5E5A;color:#5F5E5A" onclick="startRunnerOut()" title="Runner put out on the bases: thrown out advancing, picked off or doubled off">OUT</button>
-          <button class="btn" style="border-color:#993C1D;color:#993C1D" onclick="startBRAction('wp')">WP</button>
-          <button class="btn" style="border-color:#993C1D;color:#993C1D" onclick="startBRAction('pb')">PB</button>
-          <button class="btn" style="border-color:#534AB7;color:#534AB7" onclick="recordBalk()">BLK</button>
-          <button class="btn" style="border-color:#E24B4A;color:#E24B4A" onclick="startDefError()" title="Charge an error to a fielder (not a batter-reaches-on-error)">E</button>
-        </div>
-        <div id="brPicker" style="display:none"></div>
-      </div>
-    </div>
+(async () => {
+  const rest = location.pathname.replace(new RegExp("^/" + APP + "/?"), "").replace(/^(index|404)\.html$/, "")
+    + location.search + location.hash;
+  const data = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (mine(k)) data[k] = localStorage.getItem(k);
+    }
+  } catch (e) { /* storage blocked: nothing to bring */ }
 
-    <div class="card bases-card">
-      <div class="label bases-label">Bases <span class="field-toggle" id="fieldToggle" role="group" aria-label="Field view"></span></div>
-      <div class="bases-field">
-        <div class="infield" id="infield" aria-label="Bases"></div>
-      </div>
-      <div class="btns" style="justify-content:center;margin-top:4px">
-        <button class="btn" onclick="addRun()">+ Run</button>
-        <button class="btn" onclick="clearBases()">Clear</button>
-      </div>
-      <div class="runner-labels" id="runnerLabels"></div>
+  const direct = NEW + "/" + APP + "/" + rest;
+  if (!Object.keys(data).length) { document.getElementById("go").href = direct; location.replace(direct); return; }
 
-    </div>
-  </div>
-
-  <!-- Actions -->
-  <div class="action-row">
-    <div class="card hits-card">
-      <div class="label">Put it in play</div>
-      <div class="hit-btns">
-        <button class="hit-btn h1b" onclick="recordHit(1)">1B<span class="hlabel">Single</span></button>
-        <button class="hit-btn h2b" onclick="recordHit(2)">2B<span class="hlabel">Double</span></button>
-        <button class="hit-btn h3b" onclick="recordHit(3)">3B<span class="hlabel">Triple</span></button>
-        <button class="hit-btn hhr" onclick="recordHit(4)">HR<span class="hlabel">Home Run</span></button>
-        <button class="hit-btn hhbp" onclick="recordHBP()">HBP<span class="hlabel">Hit by pitch</span></button>
-        <button class="hit-btn hibb" onclick="recordIBB()">IBB<span class="hlabel">Intent. walk</span></button>
-      </div>
-      <div style="margin-top:7px;display:flex;align-items:center;gap:8px;">
-        <button class="hit-err-toggle" id="hitErrToggle" onclick="toggleHitErr()">+ E on play</button>
-        <button class="hit-err-toggle" onclick="recordCI()" title="Batter reaches on catcher's interference (Shift+C)">CI · Catcher int.</button>
-        <span class="hit-err-hint" id="hitErrHint"></span>
-      </div>
-      <div id="rpPickerAnchor"></div>
-    </div>
-    <div class="card strikeout-card">
-      <div class="label">Strikeout</div>
-      <div class="ko-btns">
-        <button class="ko-btn kol" onclick="recordKO('looking')">&#x24C0;<span class="kolabel">Looking</span></button>
-        <button class="ko-btn kos" onclick="recordKO('swinging')">K<span class="kolabel">Swinging</span></button>
-      </div>
-      <div style="font-size:11px;color:var(--muted);margin-top:6px">Looking or swinging — count and outs update together.</div>
-    </div>
-  </div>
-
-  <!-- Flyout / Groundout recording -->
-  <details class="out-card" open><summary>Outs &amp; fielding <span>Flyouts, groundouts, errors &amp; more</span></summary><div class="fielding-body">
-    <div class="label">Choose a play, then the fielders</div>
-    <div class="out-type-row">
-      <button class="out-type-btn otf" id="outTypeFly" onclick="selectOutType('fly')">
-        F<span style="font-size:10px;font-weight:400;display:block;opacity:.75;margin-top:1px">Flyout</span>
-      </button>
-      <button class="out-type-btn otg" id="outTypeGround" onclick="selectOutType('ground')">
-        G<span style="font-size:10px;font-weight:400;display:block;opacity:.75;margin-top:1px">Groundout</span>
-      </button>
-      <button class="out-type-btn ote" id="outTypeError" onclick="selectOutType('error')">
-        E<span style="font-size:10px;font-weight:400;display:block;opacity:.75;margin-top:1px">Error</span>
-      </button>
-      <button class="out-type-btn otfc" id="outTypeFC" onclick="selectOutType('fc')">
-        FC<span style="font-size:10px;font-weight:400;display:block;opacity:.75;margin-top:1px">Fielder's ch.</span>
-      </button>
-    </div>
-    <div style="margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-      <button class="multi-out-btn" id="dpBtn" onclick="selectMultiOut('dp')">DP<span style="font-size:9px;font-weight:400;display:block;opacity:.75">Double play</span></button>
-      <button class="multi-out-btn" id="tpBtn" onclick="selectMultiOut('tp')">TP<span style="font-size:9px;font-weight:400;display:block;opacity:.75">Triple play</span></button>
-      <span style="font-size:11px;color:var(--muted);font-style:italic" id="multiOutHint"></span>
-    </div>
-    <div class="sac-toggle-row">
-      <button class="sac-toggle" id="sfBtn" onclick="selectSac('sf')">SF<span style="font-size:9px;font-weight:400;display:block;opacity:.75">Sac fly</span></button>
-      <button class="sac-toggle" id="sacBtn" onclick="selectSac('sac')">SAC<span style="font-size:9px;font-weight:400;display:block;opacity:.75">Sac bunt</span></button>
-      <button class="sac-toggle" id="runScoresBtn" onclick="toggleRunScores()" style="display:none">+R<span style="font-size:9px;font-weight:400;display:block;opacity:.75">Run scores</span></button>
-      <span class="sac-hint" id="sacHint"></span>
-    </div>
-    <div style="font-size:11px;color:var(--muted);margin-top:8px;margin-bottom:2px" id="fielderLabel">Fielder who made the play:</div>
-    <div class="fielder-grid" id="fielderGrid"></div>
-    <div id="throwToWrap" style="display:none">
-      <div style="font-size:11px;color:var(--muted);margin-top:8px;margin-bottom:2px">Thrown to (optional):</div>
-      <div class="fielder-grid" id="throwToGrid"></div>
-    </div>
-    <button class="rec-out-btn" id="recordOutBtn" onclick="recordOut()" disabled>Select type &amp; fielder to record</button>
-    <div class="out-hint" id="outHint"></div>
-  </div></details>
-
-
-    </main>
-    <aside class="col-side" id="scorecardPanel">
-  <!-- Scorecard grid -->
-  <div class="scorecard-wrap" id="scorecard"></div>
-
-  <!-- Pitchers -->
-  <div class="section-heading small"><h2>On the mound</h2></div>
-  <div class="lineup-grid">
-    <div class="pitcher-panel" id="awayPitcherPanel"></div>
-    <div class="pitcher-panel" id="homePitcherPanel"></div>
-  </div>
-
-  <!-- Log -->
-  <div class="section-heading small sec-title-log"><h2>Play by play</h2><span>Most recent first</span></div>
-  <div class="log-panel">
-    <div class="log-filters" id="logFilters" style="display:none">
-      <span class="log-filter-label">Filter:</span>
-      <select class="log-filter-inn" id="logFilterInn"><option value="">All innings</option></select>
-      <button class="log-fpill" data-filter="hits">Hits</button>
-      <button class="log-fpill" data-filter="outs">Outs</button>
-      <button class="log-fpill" data-filter="runs">Runs</button>
-      <button class="log-fpill" data-filter="pitches">Pitches</button>
-      <button class="log-fpill" data-filter="abs">ABS</button>
-      <button class="log-fpill" data-filter="">All</button>
-    </div>
-    <div class="log-inner" id="logInner"><div class="empty-log">No plays logged yet</div></div>
-    <div class="log-toggle" id="logToggle" onclick="toggleLog()" style="display:none">▼ Show full log</div>
-  </div>
-</aside>
-    <section class="workspace-view" id="lineupsPanel" hidden>
-  <div class="view-heading"><div><span class="eyebrow">THE STARTING NINE</span><h2>Set your lineup.</h2><p>Add your players and positions. Use At bat to choose the active hitter.</p></div></div>
-  <div class="lineup-grid">
-    <div class="lineup-panel">
-      <div class="lineup-hdr"><span id="awayLineupTitle">Away</span><span style="font-size:11px;color:var(--muted)">Pos / Name</span></div>
-      <div id="awayLineup"></div>
-    </div>
-    <div class="lineup-panel">
-      <div class="lineup-hdr"><span id="homeLineupTitle">Home</span><span style="font-size:11px;color:var(--muted)">Pos / Name</span></div>
-      <div id="homeLineup"></div>
-    </div>
-  </div>
-
-</section>
-    <section class="workspace-view" id="notesPanel" hidden><div class="view-heading"><div><span class="eyebrow">MORE THAN A BOX SCORE</span><h2>Remember the game.</h2><p>The ballpark, the weather, and the moments worth keeping.</p></div></div>
-  <div class="game-info" id="gameInfoPanel">
-    <div class="game-info-toggle" onclick="toggleGameInfo()">
-      <span class="game-info-title">Game details &amp; notes</span>
-      <span class="game-info-arrow" id="giArrow">▼</span>
-    </div>
-    <div class="game-info-body" id="giBody">
-      <div class="gi-row">
-        <span class="gi-label">Date</span>
-        <input class="gi-input" id="giDate" type="date" onchange="saveNotes()" />
-      </div>
-      <div class="gi-row">
-        <span class="gi-label">First pitch</span>
-        <div class="gi-first-pitch-row">
-          <input class="gi-input" id="giFirstPitch" type="time" onchange="saveNotes()" style="flex:none;width:120px" />
-        </div>
-      </div>
-      <div class="gi-row">
-        <span class="gi-label">Venue</span>
-        <input class="gi-input" id="giVenue" placeholder="Stadium name" onchange="saveNotes()" />
-      </div>
-      <div class="gi-row">
-        <span class="gi-label">Attendance</span>
-        <input class="gi-input" id="giAttendance" type="text" inputmode="numeric" placeholder="e.g. 38,421" onchange="saveNotes()" />
-      </div>
-      <div class="gi-row">
-        <span class="gi-label">Weather</span>
-        <div class="gi-weather-row">
-          <button class="gi-weather-btn" data-weather="sunny" onclick="selectWeather('sunny')" title="Sunny">☀️</button>
-          <button class="gi-weather-btn" data-weather="partly" onclick="selectWeather('partly')" title="Partly cloudy">⛅</button>
-          <button class="gi-weather-btn" data-weather="cloudy" onclick="selectWeather('cloudy')" title="Cloudy">☁️</button>
-          <button class="gi-weather-btn" data-weather="rain" onclick="selectWeather('rain')" title="Rain">🌧️</button>
-          <button class="gi-weather-btn" data-weather="snow" onclick="selectWeather('snow')" title="Snow">🌨️</button>
-          <button class="gi-weather-btn" data-weather="dome" onclick="selectWeather('dome')" title="Dome / retractable roof">🏟️</button>
-          <button class="gi-weather-btn" data-weather="night" onclick="selectWeather('night')" title="Night game">🌙</button>
-          <input class="gi-temp" id="giTemp" type="text" placeholder="72°F" onchange="saveNotes()" />
-        </div>
-      </div>
-      <div class="gi-row">
-        <span class="gi-label">Wind</span>
-        <div class="gi-wind-row">
-          <input class="gi-wind-speed" id="giWindSpeed" type="text" inputmode="numeric" placeholder="12" onchange="saveNotes()" />
-          <span class="gi-wind-unit">mph</span>
-          <select class="gi-wind-dir" id="giWindDir" onchange="saveNotes()">
-            <option value="">—</option>
-            <option value="out">→ Out to CF</option>
-            <option value="in">← In from CF</option>
-            <option value="ltor">→ L to R</option>
-            <option value="rtol">← R to L</option>
-            <option value="calm">Calm</option>
-          </select>
-        </div>
-      </div>
-      <div class="gi-row">
-        <span class="gi-label">Umpires</span>
-        <input class="gi-input" id="giUmpHP" placeholder="HP" onchange="saveNotes()" style="flex:1" />
-        <input class="gi-input" id="giUmp1B" placeholder="1B" onchange="saveNotes()" style="flex:1" />
-        <input class="gi-input" id="giUmp2B" placeholder="2B" onchange="saveNotes()" style="flex:1" />
-        <input class="gi-input" id="giUmp3B" placeholder="3B" onchange="saveNotes()" style="flex:1" />
-      </div>
-      <div class="gi-row">
-        <span class="gi-label">Game type</span>
-        <select class="gi-input" id="giGameType" onchange="saveNotes()" style="flex:none;width:160px">
-          <option value="">—</option>
-          <option value="regular">Regular season</option>
-          <option value="spring">Spring training</option>
-          <option value="asg">All-Star Game</option>
-          <option value="wild">Wild Card</option>
-          <option value="alds">ALDS</option>
-          <option value="alcs">ALCS</option>
-          <option value="nlds">NLDS</option>
-          <option value="nlcs">NLCS</option>
-          <option value="ws">World Series</option>
-          <option value="other">Other</option>
-        </select>
-        <select class="gi-input" id="giSeriesGame" onchange="saveNotes()" style="flex:none;width:100px;display:none" aria-label="Game in series"></select>
-      </div>
-      <div class="gi-row">
-        <span class="gi-label">Attended</span>
-        <label class="gi-check"><input type="checkbox" id="giAttended" onchange="saveNotes()" /> I was at this game</label>
-      </div>
-      <div class="gi-row" style="align-items:flex-start">
-        <span class="gi-label" style="margin-top:6px">Notes</span>
-        <textarea class="gi-textarea" id="giNotes" placeholder="Notable plays, ejections, delays, milestones…" onchange="saveNotes()"></textarea>
-      </div>
-    </div>
-  </div>
-
-</section>
-  </div>
-  <footer class="site-footer"><span class="footer-wordmark">scorebook.</span><span>A ballgame worth remembering.</span><button onclick="backupAllGames()">Back up your games <span aria-hidden="true">↗</span></button></footer>
-  <div class="print-boxscore" id="printBoxScore"></div>
-</div>
-<script src="js/data.js"></script>
-<script src="js/fields.js"></script>
-<script src="js/game.js"></script>
-<script src="js/scoring.js"></script>
-<script src="js/render.js"></script>
-<script src="js/scorecard.js"></script>
-<script src="js/mlb.js"></script>
-<script src="js/storage.js"></script>
-<script src="js/reports.js"></script>
-<script src="js/firebase-config.js"></script>
-<script src="js/sync.js"></script>
-<script src="js/follow.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/workspace.js"></script>
+  const params = new URLSearchParams({ app: APP, to: rest });
+  const packed = await encode(JSON.stringify(data)).catch(() => null);
+  if (packed && packed.length < 1500000) {
+    params.set("d", packed);
+    const url = NEW + "/move/#" + params;
+    document.getElementById("go").href = url;
+    location.replace(url);
+    return;
+  }
+  // Too big for a link: hand it over as a file instead.
+  params.set("file", "1");
+  document.getElementById("note").hidden = true;
+  document.getElementById("big").hidden = false;
+  document.getElementById("next").href = NEW + "/move/#" + params;
+  document.getElementById("save").onclick = () => {
+    const blob = new Blob([JSON.stringify({ app: APP, data })], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = APP + "-data.json"; a.click();
+  };
+})();
+</script>
 </body>
 </html>
